@@ -3,6 +3,8 @@
 // The site is served from another repository. What is only there stays, and so do the avatars and kills, which that one
 // keeps up to date itself. Browsers and Cloudflare keep js and css for hours, so the page uses a copy of both in folders
 // with a new name each time: old and new code can never get mixed.
+// Never open an address in the new folders before the page itself names them: Cloudflare remembers the 404 for 4 hours.
+// If that happened: commit something and publish again.
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

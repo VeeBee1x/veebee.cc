@@ -3,7 +3,7 @@
 export const RESOLUTIONS = [[1920, 1080], [2560, 1080], [1440, 1080], [1080, 1920]];
 
 // The frame's place in the page is 2560 x 1920 monitor pixels, so every shape fits
-// (css-8c3f9b66/site.css: .frame has the same proportions).
+// (css-5f7956be/site.css: .frame has the same proportions).
 export const PLACE_WIDTH = 2560;
 
 // Position of (x, y) on the frame. hw, hh: half size, bezel: its width, radius:
