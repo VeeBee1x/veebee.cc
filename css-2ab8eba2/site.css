@@ -572,7 +572,7 @@ html:not(.liquid) .trace span { visibility: hidden; }
   line-height: 1.2;
   text-decoration: none;
   transition: color 0.25s;
-  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;   /* holding one with a finger shows its name, not a menu */
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y;   /* holding one with a finger shows its name, not a menu */
 }
 .text .words > :hover { color: var(--text); }   /* a phone keeps this after a tap */
 .out .text .words > * { color: #7d838c; }
@@ -619,6 +619,11 @@ footer a {
 }
 footer a:hover { color: #fff; }
 footer :focus-visible { outline: 2px solid #7d838c; outline-offset: 2px; }
+@media (max-width: 700px) {        /* a phone: my links are right above it already. In line with the logo and Menu at the top */
+  footer { padding: 0 6vw; font-size: 0.85rem; }
+  footer [data-link] { display: none; }
+  footer a { padding: 1em 0 1em 2em; }   /* easy to tap */
+}
 
 /* Tall screens (the same limit as in layout.js): text below the frame. */
 @media (max-aspect-ratio: 9/10) {

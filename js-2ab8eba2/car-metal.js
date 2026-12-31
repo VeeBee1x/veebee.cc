@@ -8,7 +8,7 @@ import { LIGHTS } from './lights.js';
 
 export const CAR_VERT = /* glsl */ `#version 300 es
 precision highp float;
-layout(location = 0) in vec4 a;     // place, material (js-5f7956be/car-file.js)
+layout(location = 0) in vec4 a;     // place, material (js-2ab8eba2/car-file.js)
 layout(location = 1) in vec2 b;     // normal, octahedral
 uniform vec4 uPart;          // where the part sits (a wheel: its axle), and the size of the numbers in a
 uniform vec3 uSpin;          // a wheel's turn: cos, sin; 1 = near side, -1 = far side

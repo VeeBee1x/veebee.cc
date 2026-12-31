@@ -16,7 +16,7 @@ export const contactWords = { lit: null, x: 0 };
 const contact = document.getElementById('contact');
 let pointed = null, focused = null;
 const HOLD = 180;                    // ms a finger rests on a word before my name changes
-let hold = 0, held = false, finger = false;
+let hold = 0, held = false;
 function light() {
   const lit = contactWords.lit = pointed || focused;
   contact.classList.toggle('out', !!lit);
@@ -26,24 +26,37 @@ function light() {
 }
 for (const el of contact.querySelectorAll('.words > *')) {
   el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') { pointed = el; light(); } });
-  el.addEventListener('pointerleave', () => { clearTimeout(hold); if (pointed) { pointed = null; light(); } });
-  // A finger: holding it does what pointing does, and then letting go doesn't open the link. A tap just opens it.
-  el.addEventListener('pointerdown', (e) => {
-    held = false; finger = e.pointerType === 'touch';
-    clearTimeout(hold);
-    if (finger) hold = setTimeout(() => { held = true; pointed = el; light(); }, HOLD);
-  });
-  // Still holding, it can slide on to the other words. Only sideways counts, so it may drift off the row; the page stays put.
-  el.addEventListener('pointermove', (e) => {
-    if (!held || !finger) return;
+  el.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { pointed = null; light(); } });
+  // A finger: holding it does what pointing does, it can slide on to the other words, and letting go opens nothing.
+  // A tap opens the link. While a finger is on it, it is no link: browsers (Samsung's above all) have their own
+  // plans with a held link and take the finger away. Touch events, because pointer events end when that happens.
+  const slide = (x) => {             // only sideways counts, so it may drift off the row
     const box = el.getBoundingClientRect();
-    const over = document.elementFromPoint(e.clientX, box.top + box.height / 2)?.closest('.words > *');
+    const over = document.elementFromPoint(x, box.top + box.height / 2)?.closest('.words > *');
     if (over && over !== pointed) { pointed = over; light(); }
-  });
-  el.addEventListener('touchmove', (e) => { if (held && e.cancelable) e.preventDefault(); }, { passive: false });
-  el.addEventListener('click', (e) => { if (held) e.preventDefault(); held = false; });
-  el.addEventListener('contextmenu', (e) => { if (finger) e.preventDefault(); });
-  el.addEventListener('dragstart', (e) => { if (finger) e.preventDefault(); });
+  };
+  let href = null, startX = 0, startY = 0;
+  const end = (e) => {
+    clearTimeout(hold);
+    if (href !== null) { el.setAttribute('href', href); href = null; }   // before the click that follows a tap
+    if (held && e.cancelable) e.preventDefault();                         // no click after holding
+    if (held) { held = false; pointed = null; light(); }
+  };
+  el.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 1) return;
+    ({ clientX: startX, clientY: startY } = e.touches[0]);
+    href = el.getAttribute('href'); el.removeAttribute('href');
+    clearTimeout(hold);
+    hold = setTimeout(() => { held = true; pointed = el; light(); }, HOLD);
+  }, { passive: true });
+  el.addEventListener('touchmove', (e) => {
+    const { clientX: x, clientY: y } = e.touches[0];
+    if (held) { if (e.cancelable) e.preventDefault(); slide(x); }         // the page stays put
+    else if (Math.hypot(x - startX, y - startY) > 10) clearTimeout(hold); // scrolling
+  }, { passive: false });
+  el.addEventListener('touchend', end);
+  el.addEventListener('touchcancel', end);
+  el.addEventListener('contextmenu', (e) => { if (href !== null) e.preventDefault(); });
   el.addEventListener('focus', () => { if (el.matches(':focus-visible')) { focused = el; light(); } });
   el.addEventListener('blur', () => { if (focused === el) { focused = null; light(); } });
 }

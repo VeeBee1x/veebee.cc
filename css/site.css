@@ -572,7 +572,7 @@ html:not(.liquid) .trace span { visibility: hidden; }
   line-height: 1.2;
   text-decoration: none;
   transition: color 0.25s;
-  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;   /* holding one with a finger shows its name, not a menu */
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y;   /* holding one with a finger shows its name, not a menu */
 }
 .text .words > :hover { color: var(--text); }   /* a phone keeps this after a tap */
 .out .text .words > * { color: #7d838c; }
