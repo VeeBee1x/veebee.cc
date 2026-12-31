@@ -475,6 +475,7 @@ async function start(gl) {
       const r = o.el.getBoundingClientRect();
       o.cx = r.left + r.width / 2; o.pageY = r.top + r.height / 2 + scrollY;
     }
+    logo.pageY += lay.down;
     logo.px = aim.px = lay.pxPerUnit;
     const [part, least, most] = AIM.size;
     game.size(aimEl.offsetWidth / aim.px, aimEl.offsetHeight / aim.px, Math.min(Math.max(part * lay.h, least), most) / aim.px, (AIM.head * lay.h) / aim.px);

@@ -14,5 +14,6 @@ export function layout(w, h) {
     : Math.min(0.94, (w * 0.34) / (1.94 * pxPerUnit));
   const hw = 0.97 * scale * pxPerUnit, hh = 1.19 * scale * pxPerUnit;
   const box = { left: w / 2 - hw, right: w / 2 + hw, top: h / 2 - hh, bottom: h / 2 + hh };
-  return { w, h, portrait, scale, box, pxPerUnit };
+  const down = portrait ? h * 0.025 : 0;  // all of it a little lower: the menu takes the top
+  return { w, h, portrait, scale, box, pxPerUnit, down };
 }

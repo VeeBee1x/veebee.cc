@@ -15,6 +15,8 @@ document.getElementById('year').textContent = new Date().getFullYear();
 export const contactWords = { lit: null, x: 0 };
 const contact = document.getElementById('contact');
 let pointed = null, focused = null;
+const HOLD = 180;                    // ms a finger rests on a word before my name changes
+let hold = 0, held = false, finger = false;
 function light() {
   const lit = contactWords.lit = pointed || focused;
   contact.classList.toggle('out', !!lit);
@@ -24,7 +26,16 @@ function light() {
 }
 for (const el of contact.querySelectorAll('.words > *')) {
   el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') { pointed = el; light(); } });
-  el.addEventListener('pointerleave', () => { if (pointed === el) { pointed = null; light(); } });
+  el.addEventListener('pointerleave', () => { clearTimeout(hold); if (pointed === el) { pointed = null; light(); } });
+  // A finger: holding it does what pointing does, and then letting go doesn't open the link. A tap just opens it.
+  el.addEventListener('pointerdown', (e) => {
+    held = false; finger = e.pointerType === 'touch';
+    clearTimeout(hold);
+    if (finger) hold = setTimeout(() => { held = true; pointed = el; light(); }, HOLD);
+  });
+  el.addEventListener('click', (e) => { if (held) e.preventDefault(); held = false; });
+  el.addEventListener('contextmenu', (e) => { if (finger) e.preventDefault(); });
+  el.addEventListener('dragstart', (e) => { if (finger) e.preventDefault(); });
   el.addEventListener('focus', () => { if (el.matches(':focus-visible')) { focused = el; light(); } });
   el.addEventListener('blur', () => { if (focused === el) { focused = null; light(); } });
 }
