@@ -189,8 +189,8 @@ body { position: relative; }
     --em: min(90vw / 1.934, 0.8 * (var(--room)) / 0.6875);
     transform: translateY(2.5svh);
   }
-  .still-open .vee { left: calc(50% - 0.95581em); top: calc(min(0.62 * (var(--room)) + 0.34375 * var(--em), var(--room)) - 0.69302em); }
-  .still-open .bee { font-size: calc(var(--em) * 1.01733); left: calc(50% - 0.93953em); top: calc(max(100svh - 0.62 * (var(--room)) + 0.34375 * var(--em), 100svh - (var(--room)) + 0.6875 * var(--em)) - 0.69302em); }
+  .still-open .vee { left: calc(50% - 0.98927em); top: calc(min(0.62 * (var(--room)) + 0.34375 * var(--em), var(--room)) - 0.69302em); }
+  .still-open .bee { font-size: calc(var(--em) * 1.01733); left: calc(50% - 0.97242em); top: calc(max(100svh - 0.62 * (var(--room)) + 0.34375 * var(--em), 100svh - (var(--room)) + 0.6875 * var(--em)) - 0.69302em); }
 }
 
 .sr-only {

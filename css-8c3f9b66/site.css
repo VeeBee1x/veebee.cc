@@ -1,0 +1,662 @@
+/* Project titles. One weight. */
+@font-face {
+  font-family: "Zen Dots";
+  src: url("../fonts/zen-dots.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+/* Text and links. Variable: wght 400–600. */
+@font-face {
+  font-family: "Saira";
+  src: url("../fonts/saira.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: block;
+}
+/* The numbers in Aim. Only fetched for those. */
+@font-face {
+  font-family: "Anybody";
+  src: url("../fonts/anybody.woff2") format("woff2");
+  font-weight: 900;
+  font-display: swap;
+}
+
+:root {
+  --text: #d4d8de;
+  /* Each section's light, light enough to read. */
+  --aim: #ffb27a;
+  --veeres: #8fbcff;
+  --veetrace: #7dffa0;
+  --garage: #cfb0ff;
+  --loadout: #f3d79b;
+  --now: #dbe8f8;                  /* or the album cover's (main.js) */
+  --contact: #ff8f8f;
+  --red: #eb1c20;                  /* the red of the light on the V itself */
+  --link: var(--veeres);
+  --footer: 3.25rem;               /* its height */
+  --frame-w: min(54vw, 118svh);    /* the VeeRes frame's place */
+  --trace-w: min(50vw, 96svh);     /* the VeeTrace balls' place */
+  color-scheme: dark;
+}
+
+html { overflow-x: hidden; }
+
+html, body {
+  margin: 0;
+  overscroll-behavior: none;       /* no pull-to-refresh while a finger moves the light */
+  background: #000;
+  color: var(--text);
+  font-family: "Saira", sans-serif;
+}
+
+/* The navbar: always there, but not in the first second (page.js: shown) and in a round of Aim. The keyboard
+   can reach it even then, and brings it back. */
+#nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  height: 4rem;
+  padding: 0 3vw;
+  font-size: 0.95rem;
+  pointer-events: none;
+  --clicks: auto;
+  transition: opacity 2s;          /* fading in */
+}
+#nav:has(:focus-visible) { transition-duration: 0.5s; }
+#nav:not(.shown, :has(:focus-visible)), body:has(.s-aim.playing) #nav:not(:has(:focus-visible)) { opacity: 0; --clicks: none; transition-duration: 0.5s; }
+#nav::before {                     /* black that fades out, so the names stay readable. A picture: Chrome needs 0.07 s to prepare a gradient */
+  content: '';
+  position: absolute;
+  inset: 0 0 -2rem;
+  z-index: -1;
+  background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAABgCAYAAADcvRh2AAAARElEQVR42tWOOw4AIAjFqt7/mh7CD7phIJi4ytC0Ew+gZoBvsNREUyzmDSNAV7g8aLd8tSijv27V2exMrEkBUgZWwdwGhY44wnWwyt8AAAAASUVORK5CYII=) 0 0 / 100% 100%;
+}
+#nav a, #nav button {
+  padding: 0.6em 0;
+  border: 0;
+  background: none;
+  color: #a4aab3;
+  font: inherit;
+  text-decoration: none;
+  pointer-events: var(--clicks);
+  cursor: pointer;
+  transition: color 0.2s;
+}
+#nav a:hover, #nav button:hover { color: #fff; }
+#nav :focus-visible { outline: 2px solid #a4aab3; outline-offset: 4px; }
+#nav .logo { display: block; z-index: 1; }
+#nav svg { display: block; height: 1.6rem; fill: currentColor; }
+#nav button { display: none; z-index: 1; }
+#nav ul { display: flex; gap: 2.2em; margin: 0; padding: 0; list-style: none; }
+#nav [href="#aim"][aria-current] { color: var(--aim); }
+#nav [href="#veeres"][aria-current] { color: var(--veeres); }
+#nav [href="#veetrace"][aria-current] { color: var(--veetrace); }
+#nav [href="#garage"][aria-current] { color: var(--garage); }
+#nav [href="#loadout"][aria-current] { color: var(--loadout); }
+#nav [href="#now"] { transition: --now 2s; }   /* as slow as the light itself */
+#nav [href="#now"][aria-current] { color: var(--now); }
+#nav [href="#contact"][aria-current] { color: var(--contact); }
+section:focus { outline: none; }   /* only gets it from the navbar */
+@media (max-width: 700px) {        /* phone: a full black screen, opened by the button */
+  #nav { padding: 0 6vw; }
+  #nav button { display: block; }
+  #nav ul { display: none; }
+  #nav.open ul {
+    position: absolute;
+    top: 0; left: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: min(2.2rem, 5svh);
+    box-sizing: border-box;
+    width: 100%;
+    height: 100vh;
+    height: 100lvh;
+    padding: 0 6vw;
+    background: #000;
+    font: 400 min(10vw, 9svh)/1 "Zen Dots", sans-serif;
+    letter-spacing: -0.03em;
+    pointer-events: auto;
+    touch-action: none;
+  }
+}
+
+/* The chrome canvas is part of the page; main.js keeps it on the visible bit.
+   Clicks go straight through it. 100vw: the scrollbar doesn't push the logo aside. */
+body { position: relative; }
+#stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100%;
+  overflow: hidden;
+  z-index: 2;
+  pointer-events: none;
+}
+#gl {
+  display: block;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;                  /* doesn't change when a phone's address bar slides away */
+}
+
+.s-open {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+
+/* The first picture: the same logo and letters as the live ones, in the same places
+   (js/layout.js has the same formulas). --u: a logo unit, --em: font size of the letters.
+   It lies on top and fades away once the live ones are there. */
+.still-open {
+  --u: min(26.1111svh, 17.5258vw);
+  --em: min((46.5vw - 0.8342 * var(--u)) / 1.934, 1.4756 * var(--u) / 0.6875);
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  transition: opacity 0.25s, visibility 0s 0.25s;
+}
+.live .still-open { opacity: 0; visibility: hidden; }
+.still-open img {
+  position: absolute;
+  left: calc(50% - 1.04681 * var(--u));
+  top: calc(50% - 1.27660 * var(--u));
+  width: calc(2.09362 * var(--u));
+  height: calc(2.55319 * var(--u));
+}
+.still-open i {                    /* boxes from js/letters.js, em */
+  position: absolute;
+  font-size: var(--em);
+  top: calc(50% + 0.34375em - 0.69302em);
+  height: 0.69767em;
+  background: url("../assets/letters.webp") 0 0 / 4.84186em auto no-repeat;
+  opacity: 0.15;
+}
+.still-open .vee { left: calc(50% - 0.8342 * var(--u) - 1.92326em); width: 1.91163em; }
+.still-open .bee { left: calc(50% + 0.8342 * var(--u) + 0.02558em); width: 1.87907em; background-position-x: -1.93023em; }
+@media (max-aspect-ratio: 9/10) {  /* VEE above, BEE below */
+  .still-open {
+    --u: min(26.1111svh, 41.2371vw, 18.4874svh);
+    --room: 50svh - 1.071 * var(--u);
+    --em: min(90vw / 1.934, 0.8 * (var(--room)) / 0.6875);
+    transform: translateY(2.5svh);
+  }
+  .still-open .vee { left: calc(50% - 0.98927em); top: calc(min(0.62 * (var(--room)) + 0.34375 * var(--em), var(--room)) - 0.69302em); }
+  .still-open .bee { font-size: calc(var(--em) * 1.01733); left: calc(50% - 0.97242em); top: calc(max(100svh - 0.62 * (var(--room)) + 0.34375 * var(--em), 100svh - (var(--room)) + 0.6875 * var(--em)) - 0.69302em); }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Aim: one screen. */
+.s-aim {
+  --link: var(--aim);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  height: 100svh;
+  text-align: center;
+}
+.s-aim[hidden], .s-garage[hidden], .s-loadout[hidden], .s-aim [hidden] { display: none; }
+.s-aim .text h2 { margin-bottom: 0.55em; }
+.s-aim dl { display: flex; justify-content: center; gap: clamp(1.6rem, 4vw, 4.5rem); margin: 0 0 1.2rem; }
+.s-aim dt { color: #a4aab3; font-size: clamp(0.95rem, 1.1vw, 1.25rem); }
+.s-aim dd { margin: 0; }
+.s-aim dd, .hud, .count { font: 900 clamp(2.4rem, 4.4vw, 5rem)/1.2 "Anybody", sans-serif; font-variant-numeric: tabular-nums; }
+.s-aim .results p { margin: 0 0 0.6rem; }
+.s-aim .results p:empty { display: none; }
+.s-aim .win { color: var(--aim); }
+.s-aim .start { margin: 0.6rem 0 0; }
+.hud {                             /* time on the left, hits on the right */
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  padding: 4.2rem 4vw 0;
+  font-size: clamp(3.2rem, 7vw, 8rem);
+  line-height: 1;
+  pointer-events: none;
+}
+.count {
+  position: absolute;
+  z-index: 3;
+  font-size: clamp(6rem, 16vw, 18rem);
+  line-height: 1;
+  pointer-events: none;
+}
+.s-aim.playing { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Cpath d='M16 3v9M16 20v9M3 16h9M20 16h9' stroke='%23000' stroke-width='4'/%3E%3Cpath d='M16 4v7M16 21v7M4 16h7M21 16h7' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E") 16 16, crosshair; }
+
+/* VeeRes: the frame's place on the left, text beside it. The place is as wide as the
+   widest resolution and as tall as the tallest (2560 x 1920), and never changes. */
+.s-veeres {
+  display: flex;
+  align-items: center;
+  gap: 4vw;
+  padding: 0 5vw 24svh 3vw;
+  margin-top: 12svh;               /* so nothing of the car is left under the navbar */
+}
+.frame {
+  flex: none;
+  width: var(--frame-w);
+  aspect-ratio: 4 / 3;
+}
+.text {
+  position: relative;
+  z-index: 3;
+  user-select: text;
+  -webkit-user-select: text;
+  font-family: "Saira", sans-serif;
+}
+.text h2 {
+  margin: 0;
+  font-size: clamp(2.4rem, 4.4vw, 5.75rem);
+  font-family: "Zen Dots", sans-serif;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 0.732;               /* as tall as its capitals */
+}
+.text p {
+  max-width: 24em;
+  text-wrap: balance;              /* lines of about the same length */
+  margin: 1.2em 0 1.6em;
+  font-size: clamp(1.05rem, 1.3vw, 1.5rem);
+  line-height: 1.5;
+}
+.text a, .text button {
+  color: var(--link);
+  font-size: clamp(1.05rem, 1.3vw, 1.5rem);
+  font-weight: 600;
+  text-underline-offset: 0.3em;
+}
+.text a:hover, .text button:hover { color: #fff; }
+.text :is(a, button):focus-visible { outline: 2px solid var(--link); outline-offset: 6px; }
+
+/* VeeTrace: mirrored, text on the left. */
+.s-veetrace {
+  --link: var(--veetrace);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4vw;
+  padding: 0 4vw 10svh 9vw;
+  overflow-x: clip;                /* the picture in .trace is wider than a phone: or the whole page gets wider */
+}
+.trace {
+  position: relative;
+  z-index: 3;                      /* its text goes above the canvas */
+  flex: none;
+  width: var(--trace-w);
+  aspect-ratio: 1;
+  touch-action: pan-y pinch-zoom;  /* dragging sideways turns the object, up and down scrolls */
+  font: 600 clamp(0.85rem, 1vw, 1.15rem)/1.2 "Saira", sans-serif;
+}
+.trace span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+  opacity: 0;
+}
+.trace::before {                   /* a picture of the liquid (tools/build.html?liquid), until the live one is there */
+  content: '';
+  position: absolute;
+  inset: -10.00%;
+  background: url(../assets/liquid-still.webp) center / 100% 100%;
+  pointer-events: none;
+  transition: opacity 0.35s, visibility 0s 0.35s;
+}
+.liquid .trace::before { opacity: 0; visibility: hidden; }
+html:not(.liquid) .trace span { visibility: hidden; }
+.trace .name { opacity: 1; font-size: 1.35em; }
+.trace .name b { font-weight: inherit; }
+.trace .name i { visibility: hidden; font-style: normal; }
+
+/* The garage: one screen. The car stands at GARAGE.ground (main.js), the name and arrows below it. */
+.s-garage {
+  --link: var(--garage);
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+}
+.bay {
+  position: absolute;
+  inset: 0 0 24%;
+  touch-action: pan-y pinch-zoom;  /* sideways changes the car, up and down scrolls */
+  cursor: grab;
+}
+.bay:active { cursor: grabbing; }
+.s-garage .text {
+  position: absolute;
+  z-index: 3;
+  left: 0; right: 0; bottom: 9svh;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 0 6vw;
+}
+.s-garage h2 { font-size: min(clamp(2.4rem, 4.4vw, 5.75rem), 8.4vw); white-space: nowrap; }
+.turns { display: flex; align-items: center; gap: 0.9rem; font-variant-numeric: tabular-nums; }
+.turns[hidden] { display: none; }
+.car-count { min-width: 3em; text-align: center; color: #a4aab3; }
+.s-garage .turns button { min-width: 0; margin: 0; padding: 0.6rem 0.8rem; line-height: 0; }
+.s-garage svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2; }
+
+/* Now: one screen, the sentence at the top, the rest small below the room it can need. The field of tiles begins below it (TILES.horizon). */
+/* Loadout: one screen. The avatar stands at the bottom of .figure, each skin floats in the middle of its <li>. */
+.s-loadout {
+  --link: var(--loadout);
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  overflow: clip;
+}
+.figure {
+  position: absolute;
+  left: 0; right: 0; top: 11%; bottom: 23%;
+  width: min(30vw, 62svh);
+  margin: 0 auto;
+  touch-action: pan-y pinch-zoom;  /* sideways turns it, up and down scrolls */
+  cursor: grab;
+}
+.figure:active { cursor: grabbing; }
+.skins { position: absolute; z-index: 3; inset: 0 0 auto; height: 100%; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.skins li { position: absolute; width: 27vw; height: 24svh; }
+.skins li[hidden] { display: none; }
+.skins li:nth-child(1) { left: 5vw; top: 12svh; }
+.skins li:nth-child(2) { right: 5vw; top: 14svh; }
+.skins li:nth-child(3) { left: 3.5vw; top: 32svh; width: 23vw; }
+.skins li:nth-child(4) { right: 9vw; top: 41svh; width: 17vw; height: 30svh; }
+.skins li:nth-child(5) { left: 11.5vw; top: 55svh; width: 17vw; height: 23svh; }
+.skins span {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  color: transparent;
+  font-size: clamp(0.85rem, 0.95vw, 1.1rem);
+  white-space: nowrap;
+  transition: color 0.3s;
+}
+.skins .named span { color: #a4aab3; }
+.outfits {
+  position: absolute;
+  z-index: 3;
+  left: 50%; bottom: 14svh;
+  transform: translateX(-50%);
+  display: flex; align-items: center;
+  font-size: clamp(0.85rem, 0.95vw, 1.1rem);
+}
+.outfits[hidden] { display: none; }
+.outfits button { padding: 0.7rem; border: 0; background: none; color: #7d838c; line-height: 0; cursor: pointer; transition: color 0.2s; }
+.outfits button:hover { color: #fff; }
+.outfits button:disabled { color: #33363b; cursor: default; }
+.outfits svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; }
+.outfit-date { min-width: 10em; text-align: center; color: #7d838c; }
+.s-loadout .text {
+  position: absolute;
+  z-index: 3;
+  left: 0; right: 0; bottom: 9svh;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem 1.5rem;
+  padding: 0 6vw;
+  pointer-events: none;
+}
+.s-loadout .text > * { margin: 0; pointer-events: auto; }
+.s-loadout .places { display: flex; align-items: baseline; gap: 1.6rem; }
+.s-loadout .places a { padding: 0.5rem 0; }
+.since { color: #7d838c; font-size: clamp(0.85rem, 0.95vw, 1.1rem); }
+.games { display: flex; gap: 1.2rem; }
+.games[hidden] { display: none; }
+@media (max-width: 700px), (max-aspect-ratio: 1/1) {
+  .s-loadout { --under: calc(4svh + 7.6rem); }   /* room for the text; the row of skins stands on it */
+  .figure { top: 8.5svh; bottom: 42.5svh; width: min(80vw, 56svh); }
+  /* A row that the browser itself scrolls sideways. */
+  .skins {
+    inset: auto 0 var(--under); height: 18svh;
+    display: flex; gap: 8vw;
+    box-sizing: border-box; padding: 0 calc(50vw - min(31vw, 23svh));
+    overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain;
+    pointer-events: auto;
+  }
+  .skins::-webkit-scrollbar { display: none; }
+  .skins li, .skins li:nth-child(n) { position: relative; inset: auto; flex: none; width: min(62vw, 46svh); height: min(13svh, 18svh - 3.2rem); }   /* the name fits below the tallest */
+  .outfits { bottom: calc(var(--under) + 18.2svh); }
+  .s-loadout .text { bottom: 4svh; flex-direction: column; gap: 0.3rem; }
+  .s-loadout .places { flex-wrap: wrap; justify-content: center; gap: 0 1.6rem; }
+  .since { width: 100%; text-align: center; }
+}
+@media (max-width: 700px) and (max-height: 720px) {   /* a small phone */
+  .s-loadout { --under: calc(2svh + 7.6rem); }
+  .figure { bottom: 45svh; }
+  .s-loadout .text { bottom: 2svh; }
+}
+
+@property --now { syntax: "<color>"; inherits: true; initial-value: #dbe8f8; }
+.s-now {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+.sentence, .rest {
+  --big: min(3.1vw, 6svh);
+  --lines: 2;                      /* room for this many big lines, so the small text never moves */
+  --top: 17svh;
+  position: absolute;
+  z-index: 3;
+  top: var(--top); left: 6vw; right: 6vw;
+  margin: 0;
+  color: #7d838c;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.sentence {
+  font: 400 var(--big)/1.3 "Zen Dots", sans-serif;
+  letter-spacing: -0.03em;
+}
+.rest {
+  top: calc(var(--top) + var(--big) * 1.3 * var(--lines) + 1.4rem);
+  font-size: max(1rem, var(--big) * 0.27);
+  line-height: 1.5;
+}
+.sentence > *, .rest > * { transition: color 0.3s; }   /* not opacity: Chrome's first see-through layer is a slow frame (30 ms) */
+.sentence .live { color: #eceff3; }
+.s-now p > .gone { color: transparent; }
+.s-now a { color: inherit; font-weight: inherit; text-decoration: none; }
+.s-now .song {                     /* two lines under the song: all of it, and how much has played */
+  --line: max(1px, 0.03em);
+  white-space: nowrap;
+  background: linear-gradient(currentColor 0 0) 0 100% / var(--played, 0%) var(--line) no-repeat,
+              linear-gradient(color-mix(in srgb, currentColor 30%, transparent) 0 0) 0 100% / 100% var(--line) no-repeat;
+}
+.s-now p > a:not(.gone):hover { color: #fff; }
+.s-now a:focus-visible { outline: 2px solid currentColor; outline-offset: 0.15em; }
+.day {                             /* a raised tile's date, above it */
+  position: absolute;
+  z-index: 3;
+  top: 0; left: 0;
+  margin: 0;
+  color: #eceff3;
+  font-size: 1rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-shadow: 1px 1px #000, -1px 1px #000, 1px -1px #000, -1px -1px #000, 2px 0 #000, -2px 0 #000;
+  visibility: hidden;
+  transition: color 0.2s;
+  pointer-events: none;
+}
+.day:not(.shown) { color: transparent; }
+.day.shown { visibility: visible; }
+
+/* Contact: one screen together with the footer, the V above the text. */
+.s-contact {
+  --link: var(--contact);
+  box-sizing: border-box;
+  min-height: calc(100vh - var(--footer));
+  min-height: calc(100svh - var(--footer));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9svh;
+  padding: 3svh 4vw;
+  text-align: center;
+}
+.mark {
+  flex: none;
+  height: min(40svh, 100svh - 17rem);   /* the second: a phone on its side */
+  aspect-ratio: 1.94 / 2.38;       /* the logo's */
+}
+/* My name. Two numbers say how it looks, and everything below follows from them, so it is in the middle and
+   continues from where it is whatever happens halfway:
+   --more: 0 = VeeBee, 1 = the 1x is out from behind the last letter
+   --vbx:  0 = VeeBee, 1 = VBX: both "ee" are folded away and the X is out from behind the B
+   The sizes are Zen Dots' own, in em. */
+@property --more { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --vbx { syntax: "<number>"; inherits: true; initial-value: 0; }
+.my-name {
+  --more: 0;
+  --vbx: 0;
+  display: inline-block;
+  position: relative;
+  white-space: nowrap;
+  transform: translateX(calc(max(0, 1.05 * var(--more) - 0.05) * -0.56em));   /* half of what shows of the 1x, which takes no room */
+  transition: --more 0.4s cubic-bezier(0.3, 0, 0.1, 1), --vbx 0.4s cubic-bezier(0.3, 0, 0.1, 1);
+}
+.out .my-name { --more: 1; }
+.out.vbx .my-name { --more: 0; --vbx: 1; }
+.my-name span { display: inline-block; }
+.my-name .more { position: absolute; left: 100%; top: 0; color: var(--red); clip-path: inset(-0.3em -0.3em -0.3em 0); }
+/* 105%: the tips of the x stick out a little */
+.more span { transform: translateX(calc((var(--more) - 1) * 105%)); }
+.ee { margin-right: calc(var(--vbx) * -1.51em); }
+.ee:first-child { margin-left: -0.0703em; margin-right: calc(var(--vbx) * -1.39em); }   /* the font's own V and e closer together; V and B not touching */
+.ee span {
+  transform: scaleX(calc(1 - var(--vbx)));
+  transform-origin: 0 0;
+  color: color-mix(in srgb, var(--text) calc((1 - var(--vbx)) * 100%), transparent);
+}
+.cap { width: calc(var(--vbx) * 0.95em); color: var(--red); clip-path: inset(-0.3em 0); }
+.cap span { width: 0.95em; text-align: right; transform: translateX(calc((var(--vbx) - 1) * 100%)); }
+
+/* The words touch each other, so the mouse never falls between two. */
+.words { display: flex; justify-content: center; margin-top: 1.2rem; }
+.text .words > * {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 2.75rem;             /* 44 px: a fingertip */
+  margin: 0;
+  padding: 0 min(1.5em, 3vw);
+  border: 0;
+  color: var(--text);
+  font-weight: 400;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: color 0.25s;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;   /* holding one with a finger shows its name, not a menu */
+}
+.text .words > :hover { color: var(--text); }   /* a phone keeps this after a tap */
+.out .text .words > * { color: #7d838c; }
+.out .text .words > .lit { color: var(--red); }
+.text .words > :focus-visible { outline: none; }
+.text .words :focus-visible .label { outline: 2px solid currentColor; outline-offset: 0.4em; border-radius: 1px; }
+@media (prefers-reduced-motion: reduce) {
+  .my-name { transition: none; }
+}
+.text button {
+  min-width: 6.6em;
+  margin-left: 0.3em;
+  padding: 0.25em 0.8em;
+  border: 1px solid #4a4f57;
+  border-radius: 0.4em;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+.text button:hover { border-color: #fff; }
+
+footer {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  height: var(--footer);
+  padding: 0 3vw;
+  color: #7d838c;
+  font-size: min(0.85rem, 3.4vw);  /* all of it in one row, also on a small phone */
+  white-space: nowrap;
+}
+footer .links { display: flex; gap: min(1.4em, 2.6vw); }
+footer a {
+  padding: 0.5em 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+footer a:hover { color: #fff; }
+footer :focus-visible { outline: 2px solid #7d838c; outline-offset: 2px; }
+
+/* Tall screens (the same limit as in layout.js): text below the frame. */
+@media (max-aspect-ratio: 9/10) {
+  :root { --frame-w: 92vw; --trace-w: 92vw; }
+  .s-veeres { display: block; margin-top: 0; padding: 0 4vw 20svh; }
+  .s-veetrace { flex-direction: column-reverse; align-items: stretch; gap: 0; padding: 0 4vw 10svh; }
+  .text { padding: 1rem 2vw 0; }
+  .sentence, .rest { --big: min(6.1vw, 3.2svh); --lines: 3; --top: 13svh; }
+  .sentence .song { display: inline-block; white-space: normal; }   /* two lines of name, still one line under it */
+  .s-garage .text { flex-direction: column; align-items: flex-start; gap: 1.6rem; bottom: 22svh; padding: 0 6vw; }
+}
+
+/* Without graphics (class still, main.js): the same page, but still. */
+.still #gl, .still .trace span, .still .s-aim button { visibility: hidden; }
+.still .frame { position: relative; }
+.still .frame::before {            /* the monitor: 1920 x 1080 in the middle of its place */
+  content: '';
+  position: absolute;
+  left: 50%; top: 50%;
+  width: 75%;
+  aspect-ratio: 16 / 9;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+  padding: 5.4%;
+  border-radius: 7% / 12.4%;
+  background: linear-gradient(135deg, #b9cbe0, #2a323c 30%, #11151a 60%, #7e92aa);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.still .mark {                     /* the V: the picture is a little bigger than the logo */
+  background: url(../assets/logo-still.webp) center / 107.919% 107.277% no-repeat;
+}
+.still .trace::before {            /* the ball */
+  content: '';
+  position: absolute;
+  inset: 34%;
+  opacity: 1; visibility: visible;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #5fd884, #0f5a27 28%, #04170a 62%, #0b3d1b);
+}

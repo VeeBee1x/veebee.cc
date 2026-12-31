@@ -3,6 +3,8 @@
 // The same formulas in CSS: .still-open in site.css.
 import { ATLAS, VEE, BEE, CAP, WIDEST } from './letters.js';
 
+const LEFT = 0.0175;           // tall screens: how far, in widths of a word
+
 // Boxes of both words in CSS px: [x, y, width, height, the box in the atlas].
 export function placeLetters({ w, h, box, portrait }) {
   const logoW = box.right - box.left, logoH = box.bottom - box.top, em = (b, size, x, y) => [x + b.left * size, y - b.up * size, (b.w / ATLAS.em) * size, (b.h / ATLAS.em) * size, b];
@@ -13,8 +15,9 @@ export function placeLetters({ w, h, box, portrait }) {
   }
   const room = box.top + logoH * 0.05;                        // height above the logo
   const size = Math.min((w * 0.9) / WIDEST, (room * 0.8) / CAP), cap = CAP * size;
-  // Centre each word in its space, then lean it toward the logo. Sideways by what shows of it, both just as wide.
-  const middle = (b, size) => w / 2 - (b.left + b.w / ATLAS.em / 2) * size, same = size * VEE.w / BEE.w;
+  // Centre each word in its space, then lean it toward the logo. Both just as wide, and a little to the left of
+  // the exact middle: V and B are wider than an E, so the middle E would sit right of the logo's point.
+  const middle = (b, size) => w / 2 - (b.left + (b.w / ATLAS.em) * (0.5 + LEFT)) * size, same = size * VEE.w / BEE.w;
   return [
     em(VEE, size, middle(VEE, size), Math.min(room / 2 + cap / 2 + room * 0.12, room)),
     em(BEE, same, middle(BEE, same), Math.max(h - room / 2 + cap / 2 - room * 0.12, h - room + cap)),
