@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Credits - VeeBee</title>
+  <meta name="description" content="Who made the car models in VeeBee's garage.">
+  <link rel="modulepreload" href="../js/me.js">
+  <style>
+    @font-face { font-family: "Zen Dots"; src: url("../fonts/zen-dots.woff2") format("woff2"); font-display: swap; }
+    @font-face { font-family: "Saira"; src: url("../fonts/saira.woff2") format("woff2"); font-weight: 400 600; font-display: swap; }
+    :root { color-scheme: dark; }
+    body { max-width: 40rem; margin: 0; padding: 12svh 6vw; background: #000; color: #d4d8de; font: 400 1.1rem/1.6 "Saira", sans-serif; }
+    h1 { margin: 0 0 3rem; font: 400 clamp(2.4rem, 4.4vw, 4rem)/1 "Zen Dots", sans-serif; letter-spacing: -0.03em; }
+    p { margin: 0 0 2.2rem; overflow-wrap: anywhere; }
+    a { color: inherit; text-underline-offset: 0.3em; }
+    a:hover { color: #fff; }
+    a:focus-visible { outline: 2px solid #a4aab3; outline-offset: 4px; }
+  </style>
+</head>
+<body>
+  <h1>Credits</h1>
+  <main id="cars"></main>
+  <a href="../">Back</a>
+  <script type="module">
+    // One paragraph for every car in js/me.js that has a credit.
+    import { ME } from '../js/me.js';
+    const link = (text, href) => Object.assign(document.createElement('a'), { textContent: text, href });
+    for (const { name, credit } of ME.garage) {
+      if (!credit) continue;
+      const p = document.createElement('p');
+      p.append(`"${name}" by ${credit.by}, `, link(credit.model.replace(/^https?:\/\//, ''), credit.model));
+      p.append(document.createElement('br'), 'License: ', link(credit.license, credit.licenseLink));
+      if (credit.changes) p.append(document.createElement('br'), `Changes: ${credit.changes}`);
+      document.getElementById('cars').append(p);
+    }
+  </script>
+</body>
+</html>

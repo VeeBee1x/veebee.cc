@@ -1,0 +1,35 @@
+# Fetches my Roblox avatar and commits it when it changed. Needs the repository secret ROBLOX_API_KEY.
+# By hand: "Run workflow" on GitHub, or "Update Roblox Avatar.cmd" on my PC.
+# Runs only in the repository of the live site, veebee.cc; in any other it is skipped.
+name: Update Roblox Avatar
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+permissions:
+  contents: write
+  pages: write
+concurrency: loadout            # never at the same time as stattrak.yml: both push
+jobs:
+  avatar:
+    if: github.repository == 'VeeBee1x/veebee.cc'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --prefix tools
+      - run: node tools/avatar.mjs
+        env: { ROBLOX_API_KEY: '${{ secrets.ROBLOX_API_KEY }}' }
+      - name: Commit if it changed
+        run: |
+          git add assets/avatars
+          git diff --cached --quiet && exit 0
+          git config user.name VeeBee
+          git config user.email 160273957+VeeBee1x@users.noreply.github.com
+          git commit -m "My new Roblox outfit"
+          git pull --rebase
+          git push
+          gh api -X POST repos/$GITHUB_REPOSITORY/pages/builds     # a push from here doesn't publish the site by itself
+        env: { GH_TOKEN: '${{ github.token }}' }

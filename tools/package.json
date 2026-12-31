@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "description": "Only for tools/avatar.mjs and tools/skins.mjs: makes webp pictures. The page itself uses nothing from here.",
+  "type": "module",
+  "dependencies": {
+    "sharp": "0.35.6"
+  }
+}

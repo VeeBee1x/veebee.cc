@@ -1,0 +1,15 @@
+CLAUDE.md
+.claude/
+# Original car models never go in: only the .car files made from them.
+*.fbx
+*.blend
+*.blend1
+*.glb
+*.zip
+
+# The Roblox key for tools/avatar.mjs. Never goes in.
+.env
+# Steam's last answer to tools/skins.mjs.
+.steam-inventory.json
+# What tools/ needs to make webp pictures.
+node_modules/

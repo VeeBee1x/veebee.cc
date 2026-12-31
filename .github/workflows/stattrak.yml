@@ -1,0 +1,33 @@
+# Reads the kills on my StatTrak skins from my public Steam inventory and commits them when they changed. No key needed.
+# Runs only in the repository of the live site, veebee.cc; in any other it is skipped.
+name: StatTrak
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '8,38 * * * *'
+permissions:
+  contents: write
+  pages: write
+concurrency: loadout            # never at the same time as avatar.yml: both push
+jobs:
+  stattrak:
+    if: github.repository == 'VeeBee1x/veebee.cc'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      # Refused this time: no reason for a mail, the next run tries again.
+      - run: node tools/stattrak.mjs || true
+      - name: Commit if they changed
+        run: |
+          git add assets/skins/stattrak.json
+          git diff --cached --quiet && exit 0
+          git config user.name VeeBee
+          git config user.email 160273957+VeeBee1x@users.noreply.github.com
+          git commit -m "StatTrak kills"
+          git pull --rebase
+          git push
+          gh api -X POST repos/$GITHUB_REPOSITORY/pages/builds     # a push from here doesn't publish the site by itself
+        env: { GH_TOKEN: '${{ github.token }}' }
