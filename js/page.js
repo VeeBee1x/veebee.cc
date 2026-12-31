@@ -26,13 +26,21 @@ function light() {
 }
 for (const el of contact.querySelectorAll('.words > *')) {
   el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') { pointed = el; light(); } });
-  el.addEventListener('pointerleave', () => { clearTimeout(hold); if (pointed === el) { pointed = null; light(); } });
+  el.addEventListener('pointerleave', () => { clearTimeout(hold); if (pointed) { pointed = null; light(); } });
   // A finger: holding it does what pointing does, and then letting go doesn't open the link. A tap just opens it.
   el.addEventListener('pointerdown', (e) => {
     held = false; finger = e.pointerType === 'touch';
     clearTimeout(hold);
     if (finger) hold = setTimeout(() => { held = true; pointed = el; light(); }, HOLD);
   });
+  // Still holding, it can slide on to the other words. Only sideways counts, so it may drift off the row; the page stays put.
+  el.addEventListener('pointermove', (e) => {
+    if (!held || !finger) return;
+    const box = el.getBoundingClientRect();
+    const over = document.elementFromPoint(e.clientX, box.top + box.height / 2)?.closest('.words > *');
+    if (over && over !== pointed) { pointed = over; light(); }
+  });
+  el.addEventListener('touchmove', (e) => { if (held && e.cancelable) e.preventDefault(); }, { passive: false });
   el.addEventListener('click', (e) => { if (held) e.preventDefault(); held = false; });
   el.addEventListener('contextmenu', (e) => { if (finger) e.preventDefault(); });
   el.addEventListener('dragstart', (e) => { if (finger) e.preventDefault(); });
