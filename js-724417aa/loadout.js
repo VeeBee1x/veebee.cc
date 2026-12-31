@@ -38,7 +38,7 @@ export function createLoadout(el, skins, L, ease, still) {
   const waiting = new Map(), frame = () => new Promise((r) => requestAnimationFrame(r));
   function ask(what) {
     if (!worker) {
-      worker = new Worker('js-76bcbdd5/avatar-worker.js', { type: 'module' });
+      worker = new Worker('js-724417aa/avatar-worker.js', { type: 'module' });
       worker.onmessage = ({ data }) => { const w = waiting.get(data.id); waiting.delete(data.id); if (data.error) w?.[1](data.error); else w?.[0](data.got); };
       worker.onerror = (e) => { for (const w of waiting.values()) w[1](e); waiting.clear(); };
     }

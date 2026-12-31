@@ -321,7 +321,7 @@ const files = Promise.all([
 ]);
 // The first graphics context of a page holds it up while the driver starts. A worker makes
 // one first, so that happens there; the page's own is quick after that.
-const starter = new Worker('js-76bcbdd5/starter.js');
+const starter = new Worker('js-724417aa/starter.js');
 await new Promise((r) => { starter.onmessage = starter.onerror = r; });
 // The sentence in "Now" and everything it asks other sites: only once the page is there. tiles: not without graphics.
 function showNow(tiles, loadout) {
