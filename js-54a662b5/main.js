@@ -321,7 +321,7 @@ const files = Promise.all([
 ]);
 // The first graphics context of a page holds it up while the driver starts. A worker makes
 // one first, so that happens there; the page's own is quick after that.
-const starter = new Worker('js-724417aa/starter.js');
+const starter = new Worker('js-54a662b5/starter.js');
 await new Promise((r) => { starter.onmessage = starter.onerror = r; });
 // The sentence in "Now" and everything it asks other sites: only once the page is there. tiles: not without graphics.
 function showNow(tiles, loadout) {
@@ -360,7 +360,7 @@ async function start(gl) {
   let started, startedAt, setUps = 0;                         // setUps: a crash starts everything over, older ones stop
   function startAll() {
     setUps++; startedAt = performance.now();
-    quality.watch(gl); quality.busy = true;                   // until everything is there
+    quality.busy = true;                                      // until everything is there
     const start = (vert, frag) => startProgram(gl, vert, frag), all = (...frags) => frags.map((e) => start(SCREEN_VERT, e));
     started = { chrome: [start(METAL_VERT, METAL_FRAG), start(LETTERS_VERT, LETTERS_FRAG)], ball: start(BALL_VERT, BALL_FRAG), garage: [start(CAR_VERT, CAR_FRAG), start(SCREEN_VERT, ROOM_FRAG)], copy: start(SCREEN_VERT, COPY), plain: all(findFrag(TRACE.camera, false), liquidFrag(TRACE.camera)), creature: all(findFrag(TRACE.camera, true), lightFrag(TRACE.camera), shapeFrag(TRACE.camera)),
       tiles: tilesOn ? start(TILES_VERT, TILES_FRAG) : null,
@@ -1310,9 +1310,7 @@ async function start(gl) {
     }
     scrolled = y;
     if (lost) return;                                         // without graphics everything waits where it is
-    quality.begin();
     render();
-    quality.end();
   }
 
   // Runs every screen refresh. Draws in all of them, or evenly in every so many if even the

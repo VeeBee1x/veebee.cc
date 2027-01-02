@@ -1,56 +1,33 @@
-// Keeps drawing well inside the time between two screen refreshes, so none is ever missed:
-// it measures what a frame takes on the graphics card and lowers the resolution before it
-// gets tight. Three things it can change:
+// Keeps drawing inside the time between two screen refreshes: it goes by how often a frame comes
+// late, lowers the resolution when that happens, and tries more again after a calm while. Three
+// things it can change:
 //   liquid  resolution of the liquid, compared to the canvas. In steps too small to see
 //   ratio   canvas px per CSS px. Only when the liquid isn't the problem: this clears the canvas
 //   every   draw every so many refreshes. Only when the first two are down to SHARP
-// Browsers without a timer on the graphics card go by how often a frame comes late.
+// Not by the graphics card's own timer (EXT_disjoint_timer_query_webgl2): that can give the time
+// between two refreshes instead of the work, which looks like overload and keeps the page blurry.
 
 const TIGHT = 0.75, ROOMY = 0.5;   // part of the time between refreshes: more is too slow, less leaves room
 const SHARP = 0.7, LEAST = 0.5;    // resolution: rather skip refreshes than go below SHARP, as long as that leaves 60 a second
 
-const LATE = 0.0125;               // without a timer: seconds. On a fast screen a quicker frame that slips isn't worth a blurry picture
-const PATIENCE = 0.4, MOST_PATIENCE = 8;    // without a timer: seconds without a late frame before it gets sharper; longer each time that was too much
+const LATE = 0.0125;               // seconds. On a fast screen a quicker frame that slips isn't worth a blurry picture
+const PATIENCE = 0.4, MOST_PATIENCE = 8;    // seconds without a late frame before it gets sharper; longer each time that was too much
 
 export class Quality {
   // ratio: the best one for this screen.
   constructor(ratio) {
     this.best = ratio; this.ratio = ratio; this.liquid = 0.8; this.every = 1;
     this.over = 0; this.under = 0; this.skip = 0;             // frames in a row that were too slow, or had room; frames to ignore after a change
-    this.late = 0; this.calm = 0; this.patience = PATIENCE;   // without a timer: late frames lately; seconds without one, and how many before it tries more
+    this.late = 0; this.calm = 0; this.patience = PATIENCE;   // late frames lately; seconds without one, and how many before it tries more
     this.since = 1e9;                                         // seconds since it tried more
     this.frame = 0; this.busy = false;                        // busy: something else keeps the graphics card working, so times mean nothing
-  }
-
-  // Around everything drawn in a frame.
-  watch(gl) {                                                 // after making the context, or making it again
-    this.gl = gl; this.timer = gl.getExtension('EXT_disjoint_timer_query_webgl2');
-    this.queries = this.timer ? [0, 1, 2, 3].map(() => gl.createQuery()) : [];
-    this.asked = 0; this.read = 0; this.open = false;
-  }
-  begin() {
-    if (!this.timer || this.asked - this.read >= this.queries.length) return;
-    this.gl.beginQuery(this.timer.TIME_ELAPSED_EXT, this.queries[this.asked % 4]);
-    this.open = true;
-  }
-  end() {
-    if (!this.open) return;
-    this.gl.endQuery(this.timer.TIME_ELAPSED_EXT);
-    this.open = false; this.asked++;
   }
 
   // Once per drawn frame. dt: since the last one, refresh: of the screen, both seconds; liquid:
   // is it in view. Returns whether the canvas needs another size.
   tick(dt, refresh, liquid) {
     this.frame++;
-    if (!this.timer) return this.judge(this.guess(dt, refresh), refresh, liquid);
-    const { gl, timer } = this;
-    let changed = false;
-    while (this.read < this.asked && gl.getQueryParameter(this.queries[this.read % 4], gl.QUERY_RESULT_AVAILABLE)) {
-      const took = gl.getQueryParameter(this.queries[this.read++ % 4], gl.QUERY_RESULT) / 1e9;
-      if (!gl.getParameter(timer.GPU_DISJOINT_EXT)) changed = this.judge(took / (refresh * this.every), refresh, liquid) || changed;
-    }
-    return changed;
+    return this.judge(this.guess(dt, refresh), refresh, liquid);
   }
   guess(dt, refresh) {
     this.late = this.late * 0.9 + (dt > Math.max(1.6 * refresh * this.every, LATE) && dt < 0.25 ? 1 : 0);

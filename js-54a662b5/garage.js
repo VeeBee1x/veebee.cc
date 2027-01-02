@@ -48,7 +48,7 @@ export function createGarage(el, cars, G, ease, still) {
   let gl = null, loads = 0, worker = null;
   const frame = () => new Promise((r) => requestAnimationFrame(r));
   const read = (car) => new Promise((resolve, reject) => {
-    worker ??= new Worker('js-724417aa/car-worker.js', { type: 'module' });
+    worker ??= new Worker('js-54a662b5/car-worker.js', { type: 'module' });
     worker.onmessage = ({ data }) => (data.error ? reject(data.error) : resolve(data.car));
     worker.onerror = reject;
     worker.postMessage({ url: new URL(car.file, document.baseURI).href });

@@ -46,6 +46,7 @@ export const ME = {
     github: 'https://github.com/VeeBee1x',
     roblox: 'https://www.roblox.com/users/95127932/profile',
     steam: 'https://steamcommunity.com/id/veebee1x/',
+    organization: 'https://vbx.media',   // in the footer
   },
 
   // My scores. null = not shown.
